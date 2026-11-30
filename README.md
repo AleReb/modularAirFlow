@@ -49,7 +49,8 @@ El minirevolver usa también su segundo controlador, `TwoWire(1)`, con SDA8/SCL9
 | --- | --- | --- | --- |
 | Primer I2C | `0x40` | AFM3000 local | Lectura implementada |
 | Segundo I2C | `0x30` | Minirevolver ESP32-S3 | Órdenes y respuestas implementadas; pendiente de prueba en hardware |
-| Segundo I2C | `0x31`, `0x32` | Posibles módulos futuros | Direcciones de ejemplo; firmware pendiente |
+| Segundo I2C | `0x31` | Prototipo ministepper ESP32-S3 | Firmware y maestro de prueba escritos; pendientes de prueba en hardware |
+| Segundo I2C | `0x32` | Posible módulo futuro | Dirección de ejemplo; firmware pendiente |
 
 ## 3. Conexiones de la central ESP32-S3
 
@@ -229,6 +230,8 @@ Cada carpeta con un `.ino` es un **sketch independiente**. Cargar en cada placa 
 | --- | --- | --- |
 | Central ESP32-S3 | [centralI2C.ino](centralI2C/centralI2C.ino) | Arduino-ESP32 2.0.17, USB nativo y USB CDC On Boot activado |
 | Minirevolver ESP32-S3 | [minirevolveri2c.ino](minirevolveri2c/minirevolveri2c.ino) | ESP_FlexyStepper; USB CDC On Boot para leer el diagnóstico por USB nativo |
+| Ministepper ESP32-S3 | [protoministepper.ino](protoministepper/protoministepper.ino) | Slave I2C 0x31; sin bibliotecas externas; USB CDC On Boot para la consola por USB nativo |
+| Maestro de prueba del ministepper | [protoministeppermaster.ino](protoministeppermaster/protoministeppermaster.ino) | Envía por I2C los comandos `aN`/`rN`/`s`/`e` recibidos por USB |
 
 Abrir el monitor de la central a **115200**, con terminación **Nueva línea** o **Ambos NL y CR**.
 
@@ -246,6 +249,20 @@ Abrir el monitor de la central a **115200**, con terminación **Nueva línea** o
 | `AYUDA` | Mostrar los comandos disponibles |
 
 Las posiciones y el límite de 2000 pasos son provisionales. Esperar `origen: 1` después de `REV HOME` antes de solicitar posiciones. El ventilador arranca apagado y el revólver no se mueve al encender las placas.
+
+### Prototipo ministepper
+
+Módulo slave I2C **`0x31`** para un motor unipolar pequeño (por ejemplo 28BYJ-48) con driver ULN2003: **IN1 = GPIO10, IN2 = GPIO11, IN3 = GPIO12, IN4 = GPIO13**. Igual que `protominirevolver`, usa el POGO como I2C de módulos (**SDA = GPIO6, SCL = GPIO7**, 100 kHz). Para probarlo se carga [protoministeppermaster](protoministeppermaster/README.md) en otra placa S3; los mismos comandos funcionan también en la consola USB del propio módulo. La central todavía no lo consulta.
+
+| Comando | Acción |
+| --- | --- |
+| `aN` | Avanzar durante N ms, 1..600000. Ejemplo: `a1500` |
+| `rN` | Retroceder durante N ms. Ejemplo: `r800` |
+| `s` | Parar y apagar bobinas |
+| `e` | Estado: sentido, pasos acumulados y ms restantes |
+| `h` / `?` | Ayuda |
+
+Protocolo propio versión 1: órdenes de 10 bytes y estado de 14 bytes con secuencia y CRC8, descrito en [protoministepper/README.md](protoministepper/README.md#protocolo-i2c-versión-1-del-ministepper).
 
 ## 7. Estado del proyecto y pruebas
 
@@ -283,6 +300,8 @@ El control automático de flujo, el impulso de arranque, un mínimo automático 
 | --- | --- |
 | [centralI2C](centralI2C/README.md) | Central S3: flujo, PWM, dos buses y órdenes a módulos |
 | [minirevolveri2c](minirevolveri2c/README.md) | Revólver S3 como esclavo en el segundo I2C |
+| [protoministepper](protoministepper/README.md) | Slave I2C 0x31 con ULN2003 en GPIO10..13; avance/retroceso por tiempo |
+| [protoministeppermaster](protoministeppermaster/README.md) | Maestro de prueba: comandos USB enviados por I2C al ministepper |
 | [sistemasI2C](sistemasI2C/README.md) | Detalles del enlace, cableado y protocolo versión 1 |
 | [ventiladorFlujo](ventiladorFlujo/README.md) | Prueba anterior de PWM y AFM3000 en ESP32-C3, funcionamiento confirmado |
 | [airSensor](airSensor/README.md) | Prueba aislada del sensor y manual PDF, lecturas confirmadas |
