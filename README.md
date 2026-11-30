@@ -232,6 +232,7 @@ Cada carpeta con un `.ino` es un **sketch independiente**. Cargar en cada placa 
 | Minirevolver ESP32-S3 | [minirevolveri2c.ino](minirevolveri2c/minirevolveri2c.ino) | ESP_FlexyStepper; USB CDC On Boot para leer el diagnóstico por USB nativo |
 | Ministepper ESP32-S3 | [protoministepper.ino](protoministepper/protoministepper.ino) | Slave I2C 0x31; sin bibliotecas externas; USB CDC On Boot para la consola por USB nativo |
 | Maestro de prueba del ministepper | [protoministeppermaster.ino](protoministeppermaster/protoministeppermaster.ino) | Envía por I2C los comandos `aN`/`rN`/`s`/`e` recibidos por USB |
+| Maestro unificado | [protomasterunificado.ino](protomasterunificado/protomasterunificado.ino) | Una consola para todos los módulos: `rev ...`, `step ...`; sin bibliotecas externas |
 
 Abrir el monitor de la central a **115200**, con terminación **Nueva línea** o **Ambos NL y CR**.
 
@@ -263,6 +264,12 @@ Módulo slave I2C **`0x31`** para un motor unipolar pequeño (por ejemplo 28BYJ-
 | `h` / `?` | Ayuda |
 
 Protocolo propio versión 1: órdenes de 10 bytes y estado de 14 bytes con secuencia y CRC8, descrito en [protoministepper/README.md](protoministepper/README.md#protocolo-i2c-versión-1-del-ministepper).
+
+### Maestro unificado y estándar de módulos
+
+[protomasterunificado](protomasterunificado/README.md) maneja el minirevolver y el ministepper desde una sola consola, con ambos slaves en paralelo en el mismo bus: `rev home`, `rev m 800`, `step a1500`, `step r800`. Los comandos globales son `e` (estado de todos), `s` (parar todos) y `scan`.
+
+Su README define el **estándar de módulos** que deben seguir los módulos nuevos: dirección propia, orden de 10 bytes, estado con cabecera común (`0x5A`, versión, flags con bit0 = ocupado, resultado, secuencia) y CRC8 al final, `PARAR = 3` en todos, numeración global de resultados y una orden pendiente por módulo. Agregar un módulo al maestro consiste en escribir un `ModuloXxx.h` y sumar una fila a su tabla.
 
 ## 7. Estado del proyecto y pruebas
 
@@ -302,6 +309,7 @@ El control automático de flujo, el impulso de arranque, un mínimo automático 
 | [minirevolveri2c](minirevolveri2c/README.md) | Revólver S3 como esclavo en el segundo I2C |
 | [protoministepper](protoministepper/README.md) | Slave I2C 0x31 con ULN2003 en GPIO10..13; avance/retroceso por tiempo |
 | [protoministeppermaster](protoministeppermaster/README.md) | Maestro de prueba: comandos USB enviados por I2C al ministepper |
+| [protomasterunificado](protomasterunificado/README.md) | Maestro único para minirevolver y ministepper; define el estándar de módulos |
 | [sistemasI2C](sistemasI2C/README.md) | Detalles del enlace, cableado y protocolo versión 1 |
 | [ventiladorFlujo](ventiladorFlujo/README.md) | Prueba anterior de PWM y AFM3000 en ESP32-C3, funcionamiento confirmado |
 | [airSensor](airSensor/README.md) | Prueba aislada del sensor y manual PDF, lecturas confirmadas |
